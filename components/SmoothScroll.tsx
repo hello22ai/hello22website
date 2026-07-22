@@ -10,9 +10,15 @@ export default function SmoothScroll() {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
+    // Tuning (2026-07-22): duration 1.1 bahut lamba tha — har wheel-tick ~1.1s tak glide karta tha
+    // aur bhaari sections par "atka hua" lagta tha. Ab thoda snappy easing + native touch scroll.
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: 0.85,
+      easing: (t) => 1 - Math.pow(1 - t, 3), // easeOutCubic — saaf glide, lamba tail nahi
+      smoothWheel: true,
+      syncTouch: false,      // phone/tablet par native momentum hi behtar hai
+      touchMultiplier: 1.6,
+      wheelMultiplier: 1,
     });
 
     let raf = requestAnimationFrame(function loop(time) {
