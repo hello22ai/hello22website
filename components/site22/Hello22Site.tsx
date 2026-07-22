@@ -1562,7 +1562,7 @@ export default function Hello22Site() {
         <div className="nav-topbar" style={{ background: "linear-gradient(90deg,#1e63d6,#2771E5)", color: "#fff", maxHeight: scrolled ? 0 : 44, overflow: "hidden", transition: "max-height .3s ease" }}>
           <div style={{ maxWidth: 1493, margin: "0 auto", padding: "0 28px", height: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18, fontSize: 13, fontWeight: 600, letterSpacing: ".01em", whiteSpace: "nowrap" }}>
             <a href={APP_URL} target="_blank" rel="noopener noreferrer" style={{ color: "#fff", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <i className="fa-solid fa-bolt" aria-hidden="true" style={{ color: "#fff", fontSize: 12 }} />Start your 7-day free trial today
+              <i className="fa-solid fa-bolt" aria-hidden="true" style={{ color: "#fff", fontSize: 12 }} />Start your 14-day free trial today
             </a>
             <span className="topbar-mid" style={{ display: "inline-flex", alignItems: "center", gap: 8, opacity: .95 }}>
               <i className="fa-solid fa-phone-volume" aria-hidden="true" style={{ fontSize: 12 }} />24/7 AI Support
