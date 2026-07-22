@@ -81,9 +81,8 @@ const THEMES: Record<"dark" | "light", Record<string, string>> = {
 // Nav redesign (user screenshot 2026-07-14): Features/Pricing direct links, baaki
 // Solutions/Resources/Company hover-dropdown groups mein — flat 7-link row se compact.
 // `h` = direct link, `d` = dropdown children.
-// Sirf landing page (user 2026-07-22: "sirf abhi ye landing page hai") — inner pages (/about,
-// /blog, /calculator, /contact, /privacy, /terms) hata diye gaye, isliye nav ab poora on-page
-// hai: har link isi page ke kisi section par scroll karta hai, koi cross-page navigation nahi.
+// Landing page + Blog (2026-07-22) — /about, /calculator, /contact, /privacy, /terms hata diye
+// gaye, to nav ke baaki saare links on-page sections hain. Blog Sanity-backed alag page hai.
 const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
   { n: "Features", h: "#product" },
   {
@@ -99,6 +98,7 @@ const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
   {
     n: "Resources",
     d: [
+      { n: "Blog", h: "/blog" },
       { n: "See it in action", h: "#see-in-action" },
       { n: "Reviews", h: "#testimonials" },
       { n: "FAQ", h: "#faq" },
@@ -2721,7 +2721,7 @@ export default function Hello22Site() {
               // Footer bhi ab poora on-page (2026-07-22) — inner pages hat gaye, koi dead link na rahe.
               { t: "Product", l: [{ n: "Features", h: "#product" }, { n: "How it works", h: "#how-it-works" }, { n: "AI voices", h: "#voices" }, { n: "Pricing", h: "#pricing" }] },
               { t: "Solutions", l: [{ n: "Real Estate", h: "#industries" }, { n: "Healthcare", h: "#industries" }, { n: "E-commerce", h: "#industries" }, { n: "Law Firms", h: "#industries" }] },
-              { t: "Resources", l: [{ n: "See it in action", h: "#see-in-action" }, { n: "Reviews", h: "#testimonials" }, { n: "FAQ", h: "#faq" }, { n: "Book a demo", h: "#book-demo" }] },
+              { t: "Resources", l: [{ n: "Blog", h: "/blog" }, { n: "See it in action", h: "#see-in-action" }, { n: "Reviews", h: "#testimonials" }, { n: "FAQ", h: "#faq" }] },
               { t: "Company", l: [{ n: "Why hello22", h: "#why-us" }, { n: "Get started", h: APP_URL }, { n: "Contact", h: "#book-demo" }, { n: "Support", h: `mailto:${SUPPORT_EMAIL}` }] },
             ] as { t: string; l: { n: string; h: string }[] }[]).map((col) => (
               <div key={col.t}>

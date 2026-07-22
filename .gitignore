@@ -9,6 +9,3 @@ npm-debug.log*
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
-
-# Local Netlify folder
-.netlify
