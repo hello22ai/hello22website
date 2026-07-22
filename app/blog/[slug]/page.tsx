@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import PageShell, { DISP, SUB } from "@/components/site22/PageShell";
 import { formatDate, getAllPosts, getAllSlugs, getPost, postHref } from "@/lib/blog";
-import PostBody from "@/components/site22/PostBody";
+import PostBody, { extractHeadings, sanitizeCmsHtml } from "@/components/site22/PostBody";
 
 // Har blog post ka page — content 100% Sanity se.
 // Build par slugs Sanity se aate hain; ISR se naye posts 60s me khud add ho jate hain.
@@ -46,13 +46,27 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-// Article ka reading measure (2026-07-22): pehle body poore 1536px container me faila hua tha —
-// ~200 characters per line, jo padhne me thakau aur amateur lagta hai. 74ch (~740px) har
-// professional publication ka standard hai.
-const COLUMN = 740;
-const column: React.CSSProperties = { maxWidth: COLUMN, margin: "0 auto" };
-
+// Layout (user feedback 2026-07-22: "sab center hi hai, isko sahi karo"):
+// pehle poora page ek centered column tha — header center, title center, body center — jisse
+// page flat aur khaali lagta tha. Ab editorial structure hai: left-aligned header, full-width
+// cover, aur do column — sticky "On this page" rail + 740px reading column.
 const CSS = `
+.pt-layout{display:grid;grid-template-columns:236px minmax(0,740px);gap:64px;justify-content:center;margin-top:52px}
+.pt-rail{position:sticky;top:104px;align-self:start}
+.pt-toc{display:flex;flex-direction:column;gap:2px;margin-top:14px;border-left:1px solid var(--line2)}
+.pt-toc a{display:block;padding:7px 0 7px 14px;margin-left:-1px;border-left:2px solid transparent;font-size:13.5px;line-height:1.45;color:var(--mut);text-decoration:none;transition:color .2s ease,border-color .2s ease}
+.pt-toc a:hover{color:var(--num);border-left-color:var(--tint-bd)}
+.pt-toc a.lvl3{padding-left:26px;font-size:13px}
+.pt-eyebrow{font-family:${SUB};font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+/* tablet/mobile: rail article ke upar chala jata hai, sticky nahi rehta. TOC lamba ho sakta hai
+   (kuch posts me 13+ headings), isliye yahan scroll ho jata hai warna content bahut neeche chala
+   jata hai. */
+@media(max-width:1040px){
+  .pt-layout{grid-template-columns:minmax(0,740px);gap:32px;justify-content:center}
+  .pt-rail{position:static;order:-1}
+  .pt-toc{max-height:200px;overflow-y:auto}
+}
+
 /* 3 barabar columns, cover ki tarah 1080 par centered — auto-fill se wide screens par
    4-5 tracks ban jate the aur 3 cards row ka aadha hissa khaali chhod dete the */
 .pt-related{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:24px}
@@ -78,9 +92,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const shareUrl = `https://www.hello22.ai${postHref(post.slug)}`;
   const shareTitle = encodeURIComponent(post.title);
   const date = formatDate(post.date);
+  // HTML ek hi baar sanitize hota hai; usi output se TOC ke headings nikalte hain taaki
+  // rail ke anchors body ke ids se hamesha match karein.
+  const cleanHtml = post.contentHtml ? sanitizeCmsHtml(post.contentHtml) : "";
+  const headings = cleanHtml ? extractHeadings(cleanHtml) : [];
 
   return (
-    <PageShell current="/blog" maxWidth={1536}>
+    <PageShell current="/blog" maxWidth={1200}>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       {/* CMS ka apna JSON-LD (Studio ka schemaMarkup field) — SEO team ne jo likha hai wahi
@@ -89,51 +107,63 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: post.seo.schemaMarkup }} />
       )}
 
-      {/* ===== HEADER ===== */}
-      <header style={{ maxWidth: 860, margin: "0 auto", textAlign: "center" }}>
+      {/* ===== HEADER — left-aligned (pehle sab center tha) ===== */}
+      <header style={{ maxWidth: 820 }}>
         <a href="/blog" style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none", fontFamily: SUB, fontSize: 13, fontWeight: 700, letterSpacing: ".02em", color: "var(--mut)" }}>
           <i className="fa-solid fa-arrow-left" aria-hidden="true" style={{ fontSize: 10 }} /> All articles
         </a>
 
-        <h1 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.025em", fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.18, color: "var(--tx)", margin: "22px 0 0", textWrap: "balance" }}>
-          {post.title}
-        </h1>
-
-        {/* meta — date · read time; tags CMS me optional hain */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, flexWrap: "wrap", marginTop: 18, fontSize: 13.5, color: "var(--dim)", fontVariantNumeric: "tabular-nums" }}>
-          {date && <time dateTime={post.date}>{date}</time>}
-          {date && <span aria-hidden="true">·</span>}
-          <span>{post.readMins} min read</span>
-        </div>
-
         {post.tags.length > 0 && (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, flexWrap: "wrap", marginTop: 16 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 20 }}>
             {post.tags.map((tag) => (
               <span key={tag} style={{ display: "inline-flex", alignItems: "center", padding: "5px 13px", borderRadius: 999, background: "var(--tint)", border: "1px solid var(--tint-bd)", color: "var(--num)", fontFamily: SUB, fontSize: 11.5, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase" }}>{tag}</span>
             ))}
           </div>
         )}
+
+        <h1 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.025em", fontSize: "clamp(28px,3.8vw,44px)", lineHeight: 1.18, color: "var(--tx)", margin: "20px 0 0", textWrap: "balance" }}>
+          {post.title}
+        </h1>
+
+        {/* standfirst — ab header me, article ke andar nahi; title ke saath ek unit banta hai */}
+        {post.excerpt && (
+          <p style={{ fontFamily: SUB, fontSize: "clamp(16.5px,1.6vw,19px)", fontWeight: 500, lineHeight: 1.65, color: "var(--mut)", margin: "18px 0 0" }}>
+            {post.excerpt}
+          </p>
+        )}
+
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--line2)", fontSize: 13.5, color: "var(--dim)", fontVariantNumeric: "tabular-nums" }}>
+          {date && <time dateTime={post.date}>{date}</time>}
+          {date && <span aria-hidden="true">·</span>}
+          <span>{post.readMins} min read</span>
+        </div>
       </header>
 
-      {/* ===== COVER — image ka apna ratio (crop nahi, covers me headline text baked hai);
-           ratio pehle se set hai isliye load par layout shift bhi nahi hota ===== */}
+      {/* ===== COVER — poori container width, image ka apna ratio (crop nahi) ===== */}
       {post.cover && (
-        <div style={{ maxWidth: 1080, margin: "40px auto 0", borderRadius: 20, overflow: "hidden", border: "1px solid var(--line2)", aspectRatio: post.coverRatio ?? "16 / 9", background: "var(--w05)" }}>
+        <div style={{ margin: "36px 0 0", borderRadius: 20, overflow: "hidden", border: "1px solid var(--line2)", aspectRatio: post.coverRatio ?? "16 / 9", background: "var(--w05)" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={post.cover} alt={post.coverAlt || ""} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         </div>
       )}
 
-      {/* ===== ARTICLE — readable column ===== */}
-      <article style={{ ...column, marginTop: 48 }}>
-        {/* excerpt = standfirst; body se alag dikhne ke liye thoda bada aur left rule ke saath */}
-        {post.excerpt && (
-          <p style={{ fontFamily: SUB, fontSize: 18.5, fontWeight: 500, lineHeight: 1.65, color: "var(--tx2)", margin: "0 0 36px", paddingLeft: 20, borderLeft: "3px solid var(--tint-bd)" }}>
-            {post.excerpt}
-          </p>
-        )}
+      {/* ===== BODY — sticky rail + reading column ===== */}
+      <div className="pt-layout">
+        <aside className="pt-rail">
+          {headings.length > 1 && (
+            <nav aria-label="On this page">
+              <span className="pt-eyebrow">On this page</span>
+              <div className="pt-toc">
+                {headings.map((h) => (
+                  <a key={h.id} href={`#${h.id}`} className={h.level === 3 ? "lvl3" : undefined}>{h.text}</a>
+                ))}
+              </div>
+            </nav>
+          )}
+        </aside>
 
-        <PostBody html={post.contentHtml} value={post.body} />
+        <article>
+        <PostBody html={cleanHtml || undefined} value={post.body} />
 
         {/* share */}
         <div className="pt-share" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginTop: 56, paddingTop: 26, borderTop: "1px solid var(--line2)" }}>
@@ -150,10 +180,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
             ))}
           </span>
         </div>
-      </article>
+        </article>
+      </div>
 
-      {/* ===== CTA — article ke turant baad, wahi brand band jo listing par hai ===== */}
-      <div style={{ ...column, marginTop: 56, background: "linear-gradient(135deg,#2771E5 0%,#064BB7 100%)", borderRadius: 20, padding: "clamp(26px,3.5vw,36px)" }}>
+      {/* ===== CTA — poori container width, listing wala hi brand band ===== */}
+      <div style={{ marginTop: 72, background: "linear-gradient(135deg,#2771E5 0%,#064BB7 100%)", borderRadius: 20, padding: "clamp(28px,3.5vw,40px)" }}>
         <h2 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.015em", fontSize: "clamp(19px,2.4vw,24px)", lineHeight: 1.3, color: "#fff", margin: 0 }}>
           See hello22 answer a real call
         </h2>
@@ -172,7 +203,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
       {/* ===== KEEP READING ===== */}
       {related.length > 0 && (
-        <section style={{ maxWidth: 1080, margin: "80px auto 0", paddingTop: 44, borderTop: "1px solid var(--line2)" }}>
+        <section style={{ margin: "80px auto 0", paddingTop: 44, borderTop: "1px solid var(--line2)" }}>
           <h2 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.02em", fontSize: "clamp(20px,2.4vw,26px)", color: "var(--tx)", margin: 0 }}>Keep reading</h2>
           <div className="pt-related">
             {related.map((p) => {
