@@ -28,15 +28,20 @@ const CSS = `
 .bx-card:hover .bx-more i{transform:translateX(3px)}
 .bx-ctrl{height:42px;border-radius:10px;border:1px solid var(--line2);background:var(--surface);color:var(--tx2);font-family:inherit;font-size:14px;padding:0 16px}
 .bx-ctrl:focus-visible{outline:2px solid var(--num);outline-offset:2px}
-/* featured card — desktop par do column, chhoti screens par stack */
-.bx-featured{display:grid;grid-template-columns:1.05fr .95fr;align-items:stretch}
-.bx-featured .bx-media{height:100%;min-height:300px}
-.bx-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:24px}
+/* featured card — image column thodi chhoti (.9fr) taaki text ke saath balance rahe;
+   pehle image content ki poori height tak stretch hoti thi aur bahut bhaari lagti thi */
+.bx-featured{display:grid;grid-template-columns:.9fr 1.1fr;align-items:stretch}
+.bx-featured .bx-media{height:100%;min-height:340px}
+/* 3 fixed columns — auto-fill se wide screens par 4 tracks bante the (328px ke cramped cards)
+   aur 6 posts ki row 4+2 ragged ho jati thi. 3-up par 3+3 balanced rehta hai. */
+.bx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+@media(max-width:1000px){.bx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:860px){
   .bx-featured{grid-template-columns:minmax(0,1fr)}
   /* stack hone par cover apne asli ratio par — crop se covers ka baked-in headline kat jata tha */
   .bx-featured .bx-media{min-height:0;aspect-ratio:var(--cover-ratio,16/9)}
 }
+@media(max-width:620px){.bx-grid{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){
   .bx-card,.bx-media img,.bx-more i{transition:none}
   .bx-card:hover{transform:none}
@@ -135,12 +140,14 @@ export default function BlogIndex({ posts }: { posts: BlogPost[] }) {
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      {/* ===== PAGE HEADER ===== */}
-      <header style={{ maxWidth: 720 }}>
+      {/* ===== MASTHEAD — centered (2026-07-22). Left-aligned 720px block container ke dayan
+           aadhe hisse ko khaali chhod raha tha; centered masthead page ko proper blog ka
+           opening deta hai aur controls bar uske neeche full width par baithta hai. ===== */}
+      <header style={{ maxWidth: 680, margin: "0 auto", textAlign: "center" }}>
         <p style={{ fontFamily: SUB, fontSize: 12, fontWeight: 700, letterSpacing: ".18em", textTransform: "uppercase", color: "var(--num)", margin: 0 }}>
           hello22 Blog
         </p>
-        <h1 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.025em", fontSize: "clamp(30px,4vw,46px)", lineHeight: 1.15, color: "var(--tx)", margin: "14px 0 0" }}>
+        <h1 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.025em", fontSize: "clamp(30px,4vw,44px)", lineHeight: 1.16, color: "var(--tx)", margin: "14px 0 0", textWrap: "balance" }}>
           Ideas &amp; guides for businesses that never miss a call
         </h1>
         <p style={{ fontSize: 16.5, lineHeight: 1.7, color: "var(--mut)", margin: "16px 0 0" }}>
@@ -150,7 +157,7 @@ export default function BlogIndex({ posts }: { posts: BlogPost[] }) {
       </header>
 
       {/* ===== CONTROLS ===== */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", marginTop: 40, paddingBottom: 22, borderBottom: "1px solid var(--line2)" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 14, flexWrap: "wrap", marginTop: 48, paddingBottom: 20, borderBottom: "1px solid var(--line2)" }}>
         <p style={{ fontFamily: SUB, fontSize: 13.5, fontWeight: 600, color: "var(--dim)", margin: 0, fontVariantNumeric: "tabular-nums" }}>
           {filtered.length} {filtered.length === 1 ? "article" : "articles"}
           {searching && posts.length !== filtered.length ? ` of ${posts.length}` : ""}
@@ -195,9 +202,15 @@ export default function BlogIndex({ posts }: { posts: BlogPost[] }) {
             <>
               <div style={{ marginTop: 32 }}><FeaturedCard post={featured} /></div>
               {rest.length > 0 && (
-                <div className="bx-grid" style={{ marginTop: 24 }}>
-                  {rest.map((p) => <GridCard key={p.slug} post={p} />)}
-                </div>
+                <>
+                  {/* section label — featured aur baaki articles ke beech saaf break */}
+                  <h2 style={{ fontFamily: DISP, fontWeight: 700, letterSpacing: "-.02em", fontSize: "clamp(19px,2.2vw,23px)", color: "var(--tx)", margin: "56px 0 0" }}>
+                    All articles
+                  </h2>
+                  <div className="bx-grid" style={{ marginTop: 22 }}>
+                    {rest.map((p) => <GridCard key={p.slug} post={p} />)}
+                  </div>
+                </>
               )}
             </>
           ) : (

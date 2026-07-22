@@ -17,11 +17,25 @@ import { SUB } from "./PageShell";
 //  - inline color / background-color — hata diye. Editor ne text par hardcoded rgb(0,0,0) aur
 //    grey highlight lagaye hain; dark theme me wo black-on-black ho jaate hain.
 //  - <img> par lazy loading, external links par rel=noopener
+// Heading text → stable anchor id (TOC links ke liye)
+function slugify(text: string, used: Set<string>): string {
+  const base = text.toLowerCase().replace(/<[^>]*>/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "section";
+  let id = base;
+  let n = 2;
+  while (used.has(id)) id = `${base}-${n++}`;
+  used.add(id);
+  return id;
+}
+
 export function sanitizeCmsHtml(html: string): string {
+  const used = new Set<string>();
   return html
     .replace(/<script\b[\s\S]*?<\/script>/gi, "")
     .replace(/<iframe\b[\s\S]*?<\/iframe>/gi, "")
     .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    // h2/h3 par anchor id — "On this page" rail inhi par jump karta hai (id pehle se ho to chhodo)
+    .replace(/<(h2|h3)\b((?![^>]*\bid=)[^>]*)>([\s\S]*?)<\/\1>/gi,
+      (_m, tag: string, attrs: string, inner: string) => `<${tag}${attrs} id="${slugify(inner, used)}">${inner}</${tag}>`)
     .replace(/style\s*=\s*"([^"]*)"/gi, (_m, css: string) => {
       const kept = css
         .split(";")
@@ -35,8 +49,22 @@ export function sanitizeCmsHtml(html: string): string {
       (m, attrs: string) => (/\btarget=/i.test(attrs) ? m : `<a ${attrs} target="_blank" rel="noopener noreferrer">`));
 }
 
+export type Heading = { id: string; text: string; level: 2 | 3 };
+
+// Sanitized HTML se "On this page" rail ke liye headings nikalta hai.
+export function extractHeadings(sanitizedHtml: string): Heading[] {
+  const out: Heading[] = [];
+  for (const m of sanitizedHtml.matchAll(/<(h2|h3)\b[^>]*\bid="([^"]+)"[^>]*>([\s\S]*?)<\/\1>/gi)) {
+    const text = m[3].replace(/<[^>]*>/g, "").replace(/&amp;/g, "&").replace(/&#\d+;/g, "").trim();
+    if (text) out.push({ id: m[2], text, level: m[1].toLowerCase() === "h3" ? 3 : 2 });
+  }
+  return out;
+}
+
 // CMS HTML ki typography — seed articles ke blocks se match karti hai.
 const HTML_CSS = `
+/* sticky rail se jump karne par heading nav ke neeche na chhupe */
+.cms-body h2,.cms-body h3{scroll-margin-top:110px}
 .cms-body{font-size:16.5px;line-height:1.8;color:var(--mut)}
 .cms-body > :first-child{margin-top:0}
 .cms-body p{margin:20px 0 0}

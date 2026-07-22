@@ -18,9 +18,10 @@ export const revalidate = 60;
 
 export default async function BlogPage() {
   const posts = await getAllPosts();
-  // 1536 = homepage sections ka container — 1200 wide screens par narrow lag raha tha (user feedback)
+  // 1200 = editorial measure (2026-07-22). 1536 par grid 4-up ho jata tha: 328px ke cramped cards
+  // aur 6 posts ki 4+2 ragged row. 1200 par 3-up = 3+3 balanced, aur cards saans lete hain.
   return (
-    <PageShell current="/blog" maxWidth={1536}>
+    <PageShell current="/blog" maxWidth={1200}>
       <BlogIndex posts={posts} />
     </PageShell>
   );
