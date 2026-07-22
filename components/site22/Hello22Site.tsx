@@ -11,7 +11,6 @@ const SUB = "var(--font-space), 'Space Grotesk', sans-serif";
 const LOGO = "/hello22-logo.png"; // white wordmark — dark theme
 const LOGO_LIGHT = "/images/hello22-logo-color.svg"; // black + brand-blue wordmark — light theme
 const APP_URL = "https://app.hello22.ai/";
-const LOGIN_URL = "https://app.hello22.ai/login";
 const SUPPORT_EMAIL = "connect@hello22.ai";
 // Web3Forms key — demo-form submissions email to connect@hello22.ai. Client-safe by design.
 const WEB3FORMS_ACCESS_KEY = "42827426-7f8f-4a99-98a9-7aabe3ed8000";
@@ -82,6 +81,9 @@ const THEMES: Record<"dark" | "light", Record<string, string>> = {
 // Nav redesign (user screenshot 2026-07-14): Features/Pricing direct links, baaki
 // Solutions/Resources/Company hover-dropdown groups mein — flat 7-link row se compact.
 // `h` = direct link, `d` = dropdown children.
+// Sirf landing page (user 2026-07-22: "sirf abhi ye landing page hai") — inner pages (/about,
+// /blog, /calculator, /contact, /privacy, /terms) hata diye gaye, isliye nav ab poora on-page
+// hai: har link isi page ke kisi section par scroll karta hai, koi cross-page navigation nahi.
 const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
   { n: "Features", h: "#product" },
   {
@@ -97,19 +99,12 @@ const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
   {
     n: "Resources",
     d: [
-      { n: "Blog", h: "/blog" },
-      { n: "ROI calculator", h: "/calculator" },
+      { n: "See it in action", h: "#see-in-action" },
+      { n: "Reviews", h: "#testimonials" },
       { n: "FAQ", h: "#faq" },
     ],
   },
-  {
-    n: "Company",
-    d: [
-      { n: "About us", h: "/about" },
-      { n: "Reviews", h: "#testimonials" },
-      { n: "Contact", h: "/contact" },
-    ],
-  },
+  { n: "Contact", h: "#book-demo" },
 ];
 
 // Kitni voices pehle dikhani hain — baaki "See all voices" se khulti hain.
@@ -740,7 +735,6 @@ const CSS = `
 }
 @media(max-width:480px){
  .h22 .nav-bar{padding:0 16px!important;height:64px!important}
- .h22 .nav-signin{display:none!important}
  .h22 .nav-cta{padding:9px 13px!important;font-size:13px!important}
  .h22 .nav-logo{height:32px!important}
  .h22 .theme-toggle{width:36px!important;height:36px!important;font-size:13px!important}
@@ -1062,27 +1056,61 @@ function StepShot({ step }: { step: 1 | 2 | 3 }) {
 }
 
 // Scroll parallax: translates the element on Y as it moves through the viewport.
+// Saare parallax elements EK hi scroll listener + EK rAF par chalte hain, aur ek frame mein pehle
+// saari reads (getBoundingClientRect) phir saari writes hoti hain (perf fix 2026-07-22) — pehle har
+// element apna alag rAF chalata tha, jisse read/write interleave ho kar har frame 5 forced reflow
+// hote the aur hero par scroll atak jaata tha.
+type ParallaxItem = { el: HTMLElement; speed: number; last: string };
+const parallaxItems = new Set<ParallaxItem>();
+let parallaxRaf = 0;
+
+function runParallax() {
+  parallaxRaf = 0;
+  const vh = window.innerHeight || 1;
+  const stacked = window.innerWidth <= 920; // phone/tablet — parallax off (overlap se bachne ke liye)
+  // READ phase
+  const next: Array<[ParallaxItem, string]> = [];
+  parallaxItems.forEach((it) => {
+    if (stacked) { next.push([it, "none"]); return; }
+    const rect = it.el.getBoundingClientRect();
+    if (rect.bottom < -200 || rect.top > vh + 200) return; // viewport se door — chhod do
+    const prog = (rect.top + rect.height / 2 - vh / 2) / vh; // ~ -1 (below) .. +1 (above)
+    next.push([it, `translate3d(0, ${(prog * it.speed).toFixed(1)}px, 0)`]);
+  });
+  // WRITE phase — value badli ho to hi style likho
+  for (const [it, value] of next) {
+    if (it.last === value) continue;
+    it.last = value;
+    it.el.style.transform = value;
+  }
+}
+
+function scheduleParallax() {
+  if (!parallaxRaf) parallaxRaf = requestAnimationFrame(runParallax);
+}
+
 function useParallax<T extends HTMLElement>(speed: number) {
   const ref = useRef<T | null>(null);
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      // stacked single-column layouts (phone/tablet) — parallax off to avoid overlap
-      if (window.innerWidth <= 920) { el.style.transform = "none"; return; }
-      const rect = el.getBoundingClientRect();
-      const vh = window.innerHeight || 1;
-      const prog = (rect.top + rect.height / 2 - vh / 2) / vh; // ~ -1 (below) .. +1 (above)
-      el.style.transform = `translate3d(0, ${(prog * speed).toFixed(1)}px, 0)`;
+    const item: ParallaxItem = { el, speed, last: "" };
+    const first = parallaxItems.size === 0;
+    parallaxItems.add(item);
+    if (first) {
+      window.addEventListener("scroll", scheduleParallax, { passive: true });
+      window.addEventListener("resize", scheduleParallax);
+    }
+    scheduleParallax();
+    return () => {
+      parallaxItems.delete(item);
+      if (parallaxItems.size === 0) {
+        window.removeEventListener("scroll", scheduleParallax);
+        window.removeEventListener("resize", scheduleParallax);
+        if (parallaxRaf) { cancelAnimationFrame(parallaxRaf); parallaxRaf = 0; }
+      }
     };
-    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [speed]);
   return ref;
 }
@@ -1194,9 +1222,10 @@ export default function Hello22Site() {
   }, []);
   // Hero call-video — bubbles video ki currentTime se drive hote hain (audio/lips ke saath sync)
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
-  const [heroT, setHeroT] = useState(0);
+  // Sirf bubble-STEP state mein hai, raw currentTime nahi (perf fix 2026-07-22): timeupdate ~4/sec
+  // firta hai aur har setState poore homepage ka re-render karta tha — hero par scroll atak jaata tha.
+  const [heroStep, setHeroStep] = useState(0);
   const [heroMuted, setHeroMuted] = useState(true);
-  const heroStep = HERO_SEGS.filter((s) => heroT >= s + 0.15).length;
   const heroShown = TRANSCRIPT.slice(0, heroStep);
   // Booking popup (user request 2026-07-16: "after booking ek popup aana chahiye") — call ke aakhir mein
   // dikhta hai aur loop ke start mein ~2.5s tika rehta hai; pehli baar page-load par nahi dikhta.
@@ -1207,8 +1236,11 @@ export default function Hello22Site() {
     const t = e.currentTarget.currentTime;
     if (t < heroPrevT.current - 5) heroLooped.current = true; // video loop ho gayi
     heroPrevT.current = t;
-    setHeroT(t);
-    setHeroDone(t >= HERO_TOTAL - 0.5 || (heroLooped.current && t < 2.5));
+    // value badle to hi setState — warna React bail out kar deta hai, koi render nahi
+    const step = HERO_SEGS.filter((s) => t >= s + 0.15).length;
+    setHeroStep((p) => (p === step ? p : step));
+    const done = t >= HERO_TOTAL - 0.5 || (heroLooped.current && t < 2.5);
+    setHeroDone((p) => (p === done ? p : done));
   };
   // React SSR `muted` attribute HTML mein emit nahi karta (react#10389) — bina muted ke browser
   // autoplay block kar deta hai aur video poster par atki rehti hai. Hydration ke baad khud play karao.
@@ -1223,7 +1255,14 @@ export default function Hello22Site() {
     if (!v || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.intersectionRatio < 0.35 && !v.muted) { v.muted = true; setHeroMuted(true); }
+        if (entry.intersectionRatio < 0.35) {
+          if (!v.muted) { v.muted = true; setHeroMuted(true); }
+          // off-screen video ko pause bhi karo (perf 2026-07-22) — warna decode + timeupdate
+          // baaki poore page ke scroll par bhi main thread khaata rehta hai
+          if (!v.paused) v.pause();
+        } else if (v.paused) {
+          v.play().catch(() => { /* autoplay block */ });
+        }
       },
       { threshold: [0.35] }
     );
@@ -1315,10 +1354,19 @@ export default function Hello22Site() {
   // Nav scroll pe condense hota hai (height + shadow).
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(window.scrollY > 10);
-    on();
+    // rAF-throttled + hysteresis (fix 2026-07-22): announcement bar collapse hone se page 44px
+    // upar khisakta hai; 10px ke single threshold par ye baar-baar toggle ho kar hero mein scroll
+    // "atka" hua feel deta tha. Ab collapse 64px par, wapas 24px se neeche hi.
+    let raf = 0;
+    const upd = () => {
+      raf = 0;
+      const y = window.scrollY;
+      setScrolled((p) => (p ? y > 24 : y > 64));
+    };
+    const on = () => { if (!raf) raf = requestAnimationFrame(upd); };
+    upd();
     window.addEventListener("scroll", on, { passive: true });
-    return () => window.removeEventListener("scroll", on);
+    return () => { window.removeEventListener("scroll", on); if (raf) cancelAnimationFrame(raf); };
   }, []);
 
   useEffect(() => () => { if (audioRef.current) audioRef.current.pause(); if (demoAudioRef.current) demoAudioRef.current.pause(); if (ringRef.current) ringRef.current.pause(); if (tickRef.current) clearInterval(tickRef.current); }, []);
@@ -1553,7 +1601,7 @@ export default function Hello22Site() {
             })}
           </nav>
           <div style={{ display: "flex", alignItems: "center", gap: 14, flex: "1 1 0", justifyContent: "flex-end" }}>
-            <a className="nav-signin" href={LOGIN_URL} target="_blank" rel="noopener noreferrer" style={{ color: "var(--tx)", textDecoration: "none", fontSize: 17, fontWeight: 600 }}>Log in</a>
+            {/* "Log in" link hataya (user request 2026-07-22) — nav mein sirf CTA buttons */}
             <a className="nav-demo" href="#book-demo" style={{ textDecoration: "none", color: "#fff", border: "none", background: GRAD, fontWeight: 700, fontSize: 17, padding: "10px 19px", borderRadius: 5, boxShadow: "0 10px 24px -12px rgba(39,113,229,.6)" }}>Book Demo</a>
             <a href={APP_URL} target="_blank" rel="noopener noreferrer" className="btnp nav-cta" style={{ textDecoration: "none", background: GRAD, color: "#fff", fontWeight: 700, fontSize: 17, padding: "11px 20px", borderRadius: 5, boxShadow: "0 10px 26px -12px rgba(39,113,229,.7)" }}>Get Started</a>
             <button className="nav-burger" aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)} style={{ width: 42, height: 42, borderRadius: 5, background: "var(--w06)", border: "1px solid var(--w12)", color: "var(--tx)", fontSize: 17, cursor: "pointer", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -1575,7 +1623,6 @@ export default function Hello22Site() {
                 <a key={l.n} href={l.h} onClick={() => setMenuOpen(false)} style={{ color: "var(--tx2)", textDecoration: "none", fontSize: 16, fontWeight: 600, padding: "13px 4px", borderBottom: "1px solid var(--w06)" }}>{l.n}</a>
               )
             )}
-            <a href={LOGIN_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} style={{ color: "var(--tx2)", textDecoration: "none", fontSize: 16, fontWeight: 600, padding: "13px 4px" }}>Log in</a>
             <a href="#book-demo" onClick={() => setMenuOpen(false)} style={{ textDecoration: "none", textAlign: "center", color: "#fff", border: "none", background: GRAD, fontWeight: 700, fontSize: 15, padding: "13px 20px", borderRadius: 5, marginTop: 10, boxShadow: "0 10px 24px -12px rgba(39,113,229,.6)" }}>Book Demo</a>
             <a href={APP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="btnp" style={{ textDecoration: "none", textAlign: "center", background: GRAD, color: "#fff", fontWeight: 700, fontSize: 15, padding: "13px 20px", borderRadius: 5, marginTop: 10, boxShadow: "0 10px 26px -12px rgba(39,113,229,.7)" }}>Get Started</a>
           </nav>
@@ -2214,7 +2261,7 @@ export default function Hello22Site() {
           ))}
         </div>
         <div data-rv style={{ textAlign: "center", marginTop: 40 }}>
-          <a href="/contact" className="btnp" style={{ display: "inline-flex", alignItems: "center", gap: 11, background: GRAD, color: "#fff", fontWeight: 700, fontSize: 16, padding: "15px 34px", borderRadius: 5, textDecoration: "none", boxShadow: "0 18px 40px -16px rgba(39,113,229,.7)" }}>Contact Sales <i className="fa-solid fa-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" /></a>
+          <a href="#book-demo" className="btnp" style={{ display: "inline-flex", alignItems: "center", gap: 11, background: GRAD, color: "#fff", fontWeight: 700, fontSize: 16, padding: "15px 34px", borderRadius: 5, textDecoration: "none", boxShadow: "0 18px 40px -16px rgba(39,113,229,.7)" }}>Contact Sales <i className="fa-solid fa-arrow-right" style={{ fontSize: 13 }} aria-hidden="true" /></a>
         </div>
       </section>
 
@@ -2472,7 +2519,7 @@ export default function Hello22Site() {
       {/* FAQ — rich layout restore (user request: exact like screenshot 2026-07-21) */}
       <section id="faq" style={{ position: "relative", zIndex: 1, maxWidth: 1536, margin: "0 auto", padding: "80px 28px 80px", scrollMarginTop: 90 }}>
         <h2 data-rv style={{ fontWeight: 800, fontSize: "clamp(24px,2.4vw,32px)", letterSpacing: "-.02em", margin: 0, textAlign: "center" }}>Frequently Asked Questions</h2>
-        <p data-rv style={{ fontSize: 15.5, lineHeight: 1.65, color: "var(--mut)", maxWidth: 640, margin: "14px auto 0", textAlign: "center" }}>Get to know about hello22 AI with the help of the following FAQs. Can&apos;t find your answer? <a href="/contact" style={{ color: "var(--blue-ink)", textDecoration: "none", fontWeight: 700 }}>Get in touch →</a></p>
+        <p data-rv style={{ fontSize: 15.5, lineHeight: 1.65, color: "var(--mut)", maxWidth: 640, margin: "14px auto 0", textAlign: "center" }}>Get to know about hello22 AI with the help of the following FAQs. Can&apos;t find your answer? <a href="#book-demo" style={{ color: "var(--blue-ink)", textDecoration: "none", fontWeight: 700 }}>Get in touch →</a></p>
         <div data-rv className="faq-list faq-cols" style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 14, marginTop: 42, alignItems: "start" }}>
           {[0, 1].map((ci) => {
             const visible = showAllFaqs ? FAQS : FAQS.slice(0, FAQ_PREVIEW);
@@ -2671,10 +2718,11 @@ export default function Hello22Site() {
               </div>
             </div>
             {([
-              { t: "Product", l: [{ n: "Features", h: "#product" }, { n: "Integrations", h: "#product" }, { n: "Pricing", h: "#pricing" }, { n: "Changelog", h: "/blog" }] },
+              // Footer bhi ab poora on-page (2026-07-22) — inner pages hat gaye, koi dead link na rahe.
+              { t: "Product", l: [{ n: "Features", h: "#product" }, { n: "How it works", h: "#how-it-works" }, { n: "AI voices", h: "#voices" }, { n: "Pricing", h: "#pricing" }] },
               { t: "Solutions", l: [{ n: "Real Estate", h: "#industries" }, { n: "Healthcare", h: "#industries" }, { n: "E-commerce", h: "#industries" }, { n: "Law Firms", h: "#industries" }] },
-              { t: "Resources", l: [{ n: "Blog", h: "/blog" }, { n: "Case Studies", h: "/blog" }, { n: "Help Center", h: "/contact" }, { n: "Contact Us", h: "/contact" }] },
-              { t: "Company", l: [{ n: "About Us", h: "/about" }, { n: "Careers", h: "/about" }, { n: "Privacy Policy", h: "/privacy" }, { n: "Terms & Conditions", h: "/terms" }] },
+              { t: "Resources", l: [{ n: "See it in action", h: "#see-in-action" }, { n: "Reviews", h: "#testimonials" }, { n: "FAQ", h: "#faq" }, { n: "Book a demo", h: "#book-demo" }] },
+              { t: "Company", l: [{ n: "Why hello22", h: "#why-us" }, { n: "Get started", h: APP_URL }, { n: "Contact", h: "#book-demo" }, { n: "Support", h: `mailto:${SUPPORT_EMAIL}` }] },
             ] as { t: string; l: { n: string; h: string }[] }[]).map((col) => (
               <div key={col.t}>
                 <div style={{ fontSize: 13.5, fontWeight: 700, color: "#fff", marginBottom: 16 }}>{col.t}</div>
