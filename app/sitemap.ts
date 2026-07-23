@@ -11,6 +11,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const posts = await getAllPosts();
   return [
     { url: "https://www.hello22.ai/", lastModified, priority: 1.0 },
+    // Keyword landing page (2026-07-23) — homepage ke baad sabse important entry point
+    { url: "https://www.hello22.ai/ai-receptionist-australia", lastModified, priority: 0.9 },
     { url: "https://www.hello22.ai/blog", lastModified, priority: 0.8 },
     ...posts.map((p) => ({
       url: `https://www.hello22.ai${postHref(p.slug)}`,

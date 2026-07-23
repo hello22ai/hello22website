@@ -7,6 +7,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 // DISP/SUB ki values ./fonts.ts me hain (single source of truth) — pehle yahan aur PageShell
 // me alag-alag copy thin, jo drift ho sakti thin.
 import { DISP, SUB } from "./fonts";
+// Nav ka Country dropdown — same list PageShell bhi use karta hai
+import { COUNTRIES } from "./countries";
 // Flat combined logo (senior ne 3D animated icon reject kiya — revert 2026-07-06 raat).
 const LOGO = "/hello22-logo.png"; // white wordmark — dark theme
 const LOGO_LIGHT = "/images/hello22-logo-color.svg"; // black + brand-blue wordmark — light theme
@@ -83,7 +85,11 @@ const THEMES: Record<"dark" | "light", Record<string, string>> = {
 // `h` = direct link, `d` = dropdown children.
 // Landing page + Blog (2026-07-22) — /about, /calculator, /contact, /privacy, /terms hata diye
 // gaye, to nav ke baaki saare links on-page sections hain. Blog Sanity-backed alag page hai.
-const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
+// Child par flag/soon optional hain (Country dropdown), aur `h` bhi optional — jis country ka
+// page abhi nahi bana wo menu me dikhta hai par link nahi banta.
+type NavChild = { n: string; h?: string; flag?: string; soon?: boolean };
+// hideMobile: mobile menu me ye item nahi aata (desktop nav me rehta hai)
+const NAV_LINKS: { n: string; h?: string; d?: NavChild[]; hideMobile?: boolean }[] = [
   { n: "Features", h: "#product" },
   {
     n: "Solutions",
@@ -104,7 +110,11 @@ const NAV_LINKS: { n: string; h?: string; d?: { n: string; h: string }[] }[] = [
       { n: "FAQ", h: "#faq" },
     ],
   },
-  { n: "Contact", h: "#book-demo" },
+  // Country landing pages (user request 2026-07-23) — list countries.ts me hai
+  { n: "Country", d: COUNTRIES },
+  // Mobile menu me chhupa hua (user request 2026-07-23): ye #book-demo par hi jata hai, aur
+  // menu ke bilkul neeche "Book Demo" button pehle se maujood hai — dohra link tha.
+  { n: "Contact", h: "#book-demo", hideMobile: true },
 ];
 
 // Kitni voices pehle dikhani hain — baaki "See all voices" se khulti hain.
@@ -489,6 +499,17 @@ const CSS = `
 .h22 .nav-dd:hover .nav-dd-menu,.h22 .nav-dd:focus-within .nav-dd-menu{opacity:1;visibility:visible;pointer-events:auto;transform:translateX(-50%) translateY(0)}
 .h22 .nav-dd-menu a{display:block;padding:10px 14px;border-radius:10px;color:var(--tx2);text-decoration:none;font-size:17px;font-weight:600;white-space:nowrap}
 .h22 .nav-dd-menu a:hover{background:var(--w06);color:var(--blue-ink)}
+/* Country rows — flag + naam, aur jinka page abhi nahi bana un par "Soon" chip (non-clickable) */
+.h22 .ctry-menu{min-width:252px}
+.h22 .ctry{display:flex;align-items:center;gap:11px;padding:10px 14px;border-radius:10px;font-size:16px;font-weight:600;white-space:nowrap}
+.h22 .nav-dd-menu a.ctry{display:flex}
+.h22 .ctry img{width:21px;height:15px;object-fit:cover;border-radius:3px;flex-shrink:0;box-shadow:0 0 0 1px var(--w10)}
+.h22 span.ctry{color:var(--dim);cursor:default}
+.h22 .ctry-soon{margin-left:auto;font-family:${SUB};font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);border:1px solid var(--w10);border-radius:999px;padding:3px 7px}
+/* mobile menu ke dropdown children — pehle ye inline styles the, ab NavChildRow shared hai */
+.h22 .nav-mob-grp a,.h22 .nav-mob-grp span{display:flex;align-items:center;gap:11px;color:var(--tx2);text-decoration:none;font-size:16px;font-weight:600;padding:11px 4px}
+.h22 .nav-mob-grp span.ctry{color:var(--dim)}
+.h22 .nav-mob-grp img{width:21px;height:15px;object-fit:cover;border-radius:3px;flex-shrink:0;box-shadow:0 0 0 1px var(--w10)}
 @media(max-width:1180px){.h22 .topbar-side{display:none!important}}
 @media(max-width:1080px){.h22 .nav-demo{display:none!important}}
 @media(max-width:680px){.h22 .topbar-mid{display:none!important}}
@@ -625,7 +646,16 @@ const CSS = `
 .h22 h1,.h22 h2,.h22 h3{text-wrap:balance}
 .h22 .footer-grid a{padding:3px 0}
 .h22 footer{padding-bottom:env(safe-area-inset-bottom)}
-.h22 .nav-mobile{max-height:calc(100vh - 114px);max-height:calc(100dvh - 114px);overflow-y:auto}
+/* Mobile menu = fixed panel jo header ke neeche se viewport ke bottom tak jata hai.
+   Pehle ye normal flow me tha with max-height:calc(100dvh - 114px) — header ki asli height
+   scrolled state par badalti hai, isliye Country group neeche kat jata tha aur .94/.97 opacity
+   ke peeche page ka content jhalakta tha (user screenshots 2026-07-23).
+   --navtop inline style se aata hai: announcement bar collapse hone par header chhota hota hai. */
+.h22 .nav-mobile{position:fixed;left:0;right:0;top:var(--navtop,118px);bottom:0;z-index:60;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:8px 18px calc(26px + env(safe-area-inset-bottom))!important}
+/* flex column me children default flex-shrink:1 lekar apni height gira dete hain — content
+   squash ho jata tha aur touch scroll kahin ja hi nahi raha tha. Natural height zaroori hai. */
+.h22 .nav-mobile>*{flex-shrink:0}
+/* (bottom fade overlay hata diya — aakhri CTA buttons ko dhundhla kar raha tha) */
 .h22 .ind-list::-webkit-scrollbar{display:none}
 .h22 .wave>span{min-width:0}
 .h22 .demo-head button{white-space:nowrap}
@@ -758,6 +788,21 @@ const CSS = `
 `;
 
 // CTA buttons: simple plain text (client 2026-07-06) — koi Conthrax/first-word emphasis nahi.
+// Dropdown ki ek row. Country items par flag aata hai; jinka page abhi nahi bana (`soon`)
+// wo <span> hai — link nahi, taaki click par 404 na mile.
+function NavChildRow({ c, onNav }: { c: NavChild; onNav?: () => void }) {
+  const inner = (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {c.flag && <img src={c.flag} alt="" width={21} height={15} loading="lazy" />}
+      {c.n}
+      {c.soon && <span className="ctry-soon">Soon</span>}
+    </>
+  );
+  if (!c.h) return <span className={c.flag ? "ctry" : undefined}>{inner}</span>;
+  return <a className={c.flag ? "ctry" : undefined} href={c.h} onClick={onNav}>{inner}</a>;
+}
+
 function BtnTxt({ t }: { t: string }) {
   return <span>{t}</span>;
 }
@@ -1314,13 +1359,21 @@ export default function Hello22Site() {
   useEffect(() => { setRvOn(true); }, []);
   useReveal(rootRef);
 
+  // Yahan body scroll-lock JAAN-BOOJH KAR nahi hai. Do tareeke aazmaye aur dono ne nuksaan kiya:
+  //   - `body{overflow:hidden}` — iOS par fixed overlay ke andar ka scroll bhi maar deta hai
+  //   - `body{position:fixed;top:-Ypx}` — band karte waqt Lenis apni purani position se
+  //     window.scrollTo ko overwrite kar deta hai, page top par chala jata hai
+  // Zarurat bhi nahi: panel par `data-lenis-prevent` + `overscroll-behavior:contain` se menu
+  // ke andar ka scroll page tak pahunchta hi nahi.
+
   // Scrollspy — jis section mein reader hai, navbar mein wahi link highlight (boss feedback 2026-07-10:
   // scroll karte waqt pata nahi chalta kaunsa section chal raha hai).
   const [activeSec, setActiveSec] = useState("");
   useEffect(() => {
     // sirf hash wale links (sections) — dropdown children bhi; alag pages (/about etc.) par spy nahi chalta
+    // Country dropdown ke "Soon" items par h undefined hai — isliye pehle unhe chhanta hai
     const ids = NAV_LINKS.flatMap((l) => (l.h ? [l.h] : (l.d ?? []).map((c) => c.h)))
-      .filter((h) => h.startsWith("#"))
+      .filter((h): h is string => !!h && h.startsWith("#"))
       .map((h) => h.slice(1));
     const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
     if (!els.length) return;
@@ -1578,14 +1631,15 @@ export default function Hello22Site() {
             {NAV_LINKS.map((l) => {
               if (l.d) {
                 // dropdown parent — koi child section active ho to parent highlight
-                const childActive = l.d.some((c) => c.h.startsWith("#") && activeSec === c.h.slice(1));
+                const childActive = l.d.some((c) => c.h?.startsWith("#") && activeSec === c.h.slice(1));
+                const isCountry = l.d.some((c) => c.flag);
                 return (
                   <div key={l.n} className="nav-dd" style={{ position: "relative" }}>
                     <button type="button" className="nav-dd-btn" aria-haspopup="true" style={childActive ? { color: "var(--blue-ink)", fontWeight: 700 } : undefined}>
                       {l.n}<i className="fa-solid fa-chevron-down" aria-hidden="true" />
                     </button>
-                    <div className="nav-dd-menu">
-                      {l.d.map((c) => <a key={c.n} href={c.h}>{c.n}</a>)}
+                    <div className={`nav-dd-menu${isCountry ? " ctry-menu" : ""}`}>
+                      {l.d.map((c) => <NavChildRow key={c.n} c={c} />)}
                     </div>
                   </div>
                 );
@@ -1609,25 +1663,36 @@ export default function Hello22Site() {
             </button>
           </div>
         </div>
-        {menuOpen && (
-          <nav className="nav-mobile" style={{ borderTop: "1px solid var(--w07)", background: "var(--nav-bg2)", padding: "8px 18px 18px", display: "flex", flexDirection: "column" }}>
-            {NAV_LINKS.map((l) =>
-              l.d ? (
-                <div key={l.n} style={{ borderBottom: "1px solid var(--w06)", padding: "12px 0 6px" }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: "var(--dim)", padding: "0 4px 6px" }}>{l.n}</div>
-                  {l.d.map((c) => (
-                    <a key={c.n} href={c.h} onClick={() => setMenuOpen(false)} style={{ display: "block", color: "var(--tx2)", textDecoration: "none", fontSize: 16, fontWeight: 600, padding: "9px 4px" }}>{c.n}</a>
-                  ))}
-                </div>
-              ) : (
-                <a key={l.n} href={l.h} onClick={() => setMenuOpen(false)} style={{ color: "var(--tx2)", textDecoration: "none", fontSize: 16, fontWeight: 600, padding: "13px 4px", borderBottom: "1px solid var(--w06)" }}>{l.n}</a>
-              )
-            )}
-            <a href="#book-demo" onClick={() => setMenuOpen(false)} style={{ textDecoration: "none", textAlign: "center", color: "#fff", border: "none", background: GRAD, fontWeight: 700, fontSize: 15, padding: "13px 20px", borderRadius: 5, marginTop: 10, boxShadow: "0 10px 24px -12px rgba(39,113,229,.6)" }}>Book Demo</a>
-            <a href={APP_URL} target="_blank" rel="noopener noreferrer" onClick={() => setMenuOpen(false)} className="btnp" style={{ textDecoration: "none", textAlign: "center", background: GRAD, color: "#fff", fontWeight: 700, fontSize: 15, padding: "13px 20px", borderRadius: 5, marginTop: 10, boxShadow: "0 10px 26px -12px rgba(39,113,229,.7)" }}>Get Started</a>
-          </nav>
-        )}
       </header>
+
+      {/* MOBILE MENU — jaan-boojh kar <header> ke BAHAR (user screenshot 2026-07-23).
+          Header par backdrop-filter:blur(16px) hai, aur backdrop-filter apne descendants ke
+          `position:fixed` ke liye containing block bana deta hai — andar rehne par panel
+          viewport ki jagah header ke box me simat jata tha (sirf ek patti dikhti thi).
+          Yahan bahar hone se fixed ka reference viewport hai. */}
+      {menuOpen && (
+        // --navtop = header ki asli height; scrolled par announcement bar collapse ho jata hai
+        // data-lenis-prevent ZAROORI hai: Lenis (components/SmoothScroll.tsx) wheel/touch
+        // events poori site par hijack karke unhe page scroll me badal deta hai. Iske bina
+        // panel ke andar ungli ghumane par kuch nahi hota — panel scrollable hone ke bawajood
+        // scrollTop 0 hi rehta hai (user report 2026-07-23).
+        <nav className="nav-mobile" data-lenis-prevent style={{ borderTop: "1px solid var(--w07)", display: "flex", flexDirection: "column", ["--navtop" as string]: scrolled ? "66px" : "118px" } as React.CSSProperties}>
+          {NAV_LINKS.filter((l) => !l.hideMobile).map((l) =>
+            l.d ? (
+              <div key={l.n} className="nav-mob-grp" style={{ borderBottom: "1px solid var(--w06)", padding: "12px 0 6px" }}>
+                <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".14em", color: "var(--dim)", padding: "0 4px 6px" }}>{l.n}</div>
+                {l.d.map((c) => (
+                  <NavChildRow key={c.n} c={c} onNav={() => setMenuOpen(false)} />
+                ))}
+              </div>
+            ) : (
+              <a key={l.n} href={l.h} onClick={() => setMenuOpen(false)} style={{ color: "var(--tx2)", textDecoration: "none", fontSize: 16, fontWeight: 600, padding: "13px 4px", borderBottom: "1px solid var(--w06)" }}>{l.n}</a>
+            )
+          )}
+          {/* Book Demo / Get Started buttons yahan se hata diye (user request 2026-07-23) —
+              "Get Started" mobile header me pehle se dikhta hai, isliye menu me dohra tha. */}
+        </nav>
+      )}
 
       {/* HERO */}
       {/* hero ko upar-neeche zyada saans (user feedback 2026-07-20) — mobile overrides
