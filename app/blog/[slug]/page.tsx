@@ -3,7 +3,13 @@ import { notFound } from "next/navigation";
 import PageShell from "@/components/site22/PageShell";
 import { DISP, SUB } from "@/components/site22/fonts";
 import { formatDate, getAllPosts, getAllSlugs, getPost, postHref, updatedLabel } from "@/lib/blog";
-import PostBody, { extractFaqs, extractHeadings, sanitizeCmsHtml } from "@/components/site22/PostBody";
+import PostBody, {
+  FAQ_SECTION_ID,
+  FAQ_SECTION_TITLE,
+  extractFaqs,
+  extractHeadings,
+  sanitizeCmsHtml,
+} from "@/components/site22/PostBody";
 import PostToc from "@/components/site22/PostToc";
 import ReadingProgress from "@/components/site22/ReadingProgress";
 import Breadcrumbs from "@/components/site22/Breadcrumbs";
@@ -139,9 +145,13 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   // rail ke anchors body ke ids se hamesha match karein.
   const cleanHtml = post.contentHtml ? sanitizeCmsHtml(post.contentHtml) : "";
   const headings = cleanHtml ? extractHeadings(cleanHtml) : [];
+  // Studio ke alag "FAQ" tab wali FAQ article ke aakhir me judti hai — uski heading TOC me
+  // bhi honi chahiye, warna rail article ke aakhri hisse ko dikhata hi nahi.
+  if (post.faqs.length > 0) headings.push({ id: FAQ_SECTION_ID, text: FAQ_SECTION_TITLE, level: 2 });
   // Article ki FAQ accordion se hi FAQPage schema — Google isse rich result dikha sakta hai.
   // Ye CMS ke apne schemaMarkup field se alag hai; wo post-specific hota hai.
-  const faqs = cleanHtml ? extractFaqs(cleanHtml) : [];
+  // FAQ tab bhari ho to wahi source of truth hai; warna purana rasta — body-HTML se detect.
+  const faqs = post.faqs.length > 0 ? post.faqs : cleanHtml ? extractFaqs(cleanHtml) : [];
 
   return (
     <PageShell current="/blog" maxWidth={1200}>
@@ -259,7 +269,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
         </aside>
 
         <article>
-        <PostBody html={cleanHtml || undefined} value={post.body} />
+        <PostBody html={cleanHtml || undefined} value={post.body} faqs={post.faqs} />
 
         {/* share */}
         <div className="pt-share" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginTop: 56, paddingTop: 26, borderTop: "1px solid var(--line2)" }}>

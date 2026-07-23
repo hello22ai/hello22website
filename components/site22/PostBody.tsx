@@ -135,6 +135,8 @@ function mergeAdjacentLists(html: string): string {
 const stripTags = (s: string) =>
   s.replace(/<[^>]*>/g, "").replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim();
 
+const escHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 // Poora bold paragraph = heading. Editor me log h3 chunne ke bajaye text bold kar dete hain.
 // Guards (false positive mehnga hai — asli paragraph heading ban jayega):
 //   - strong ke bahar koi text nahi hona chahiye
@@ -213,19 +215,48 @@ function buildFaqAccordion(html: string): string {
   const usable = items.filter((it) => it.a.length > 0);
   if (usable.length < 2) return html; // pattern match nahi hua — HTML waise hi chhod do
 
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const accordion =
+  const accordion = faqAccordionHtml(usable.map((it) => ({ q: it.q, a: it.a })));
+
+  return html.slice(0, bodyStart) + accordion + rest.slice(cursor);
+}
+
+/* --------------------------- FAQ (Studio ka alag field) --------------------------- */
+
+export type FaqItem = { question: string; answer: string };
+
+// Article ki FAQ heading ka anchor — TOC ("On this page") isi par jump karta hai.
+export const FAQ_SECTION_ID = "faqs";
+export const FAQ_SECTION_TITLE = "Frequently asked questions";
+
+// Ek hi jagah se accordion ka markup — body-HTML wali FAQ aur Studio ke alag `faqs` field,
+// dono isi se guzarte hain, isliye website par dono bilkul ek jaise dikhte hain.
+// `a` (answer) ke hisse pehle se HTML hote hain (body wale case me inline <strong>/<a> bachte hain).
+function faqAccordionHtml(items: { q: string; a: string[] }[]): string {
+  return (
     `<div class="cms-faq">` +
-    usable
+    items
       .map(
         (it) =>
-          `<details class="cms-faq-i"><summary>${esc(it.q)}<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>` +
+          `<details class="cms-faq-i"><summary>${escHtml(it.q)}<i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary>` +
           `<div class="cms-faq-a">${it.a.map((a) => `<p>${a}</p>`).join("")}</div></details>`,
       )
       .join("") +
-    `</div>`;
+    `</div>`
+  );
+}
 
-  return html.slice(0, bodyStart) + accordion + rest.slice(cursor);
+// Studio ke `faqs` field se poora FAQ section (heading + accordion).
+// Answer plain text hai, isliye escape hota hai; khaali line = naya paragraph.
+export function faqSectionHtml(faqs: FaqItem[]): string {
+  const items = faqs
+    .map((f) => ({ q: (f?.question ?? "").trim(), a: (f?.answer ?? "").trim() }))
+    .filter((f) => f.q && f.a)
+    .map((f) => ({
+      q: f.q,
+      a: f.a.split(/\n\s*\n/).map((p) => escHtml(p.trim()).replace(/\n/g, "<br />")),
+    }));
+  if (items.length === 0) return "";
+  return `<h2 id="${FAQ_SECTION_ID}">${FAQ_SECTION_TITLE}</h2>` + faqAccordionHtml(items);
 }
 
 // Beech article me ek CTA. Article ke aakhir wala band zyadatar logon tak pahunchta hi nahi
@@ -398,13 +429,15 @@ const HTML_CSS = `
 .cms-faq-i[open]>summary{color:var(--num)}
 .cms-faq-i[open]>summary i{transform:rotate(180deg)}
 .cms-faq-a{padding:0 20px 18px}
-.cms-faq-a p{margin:0!important;font-size:17px!important;line-height:1.7;color:var(--tx3)}
-.cms-faq-a p+p{margin-top:12px!important}
+.cms-body .cms-faq-a p{margin:0!important;font-size:17px!important;line-height:1.7;color:var(--tx3)}
+.cms-body .cms-faq-a p+p{margin-top:12px!important}
 
 /* ---- Beech article wala CTA ---- */
 .cms-cta{margin:48px 0 8px;padding:26px 28px;border-radius:18px;background:var(--grad);color:#fff}
-.cms-cta-t{margin:0!important;font-family:${DISP};font-weight:700;font-size:20px!important;line-height:1.35;color:#fff}
-.cms-cta-s{margin:9px 0 0!important;font-size:16px!important;line-height:1.6;color:rgba(255,255,255,.82)}
+/* .cms-body se prefix zaroori hai: PageShell ka ".ps22 p" (0,1,1) sitewide font-family/size
+   set karta hai aur akela ".cms-cta-t" (0,1,0) usse haar jata tha. */
+.cms-body .cms-cta-t{margin:0!important;font-family:${DISP};font-weight:700;font-size:20px!important;line-height:1.35;color:#fff}
+.cms-body .cms-cta-s{margin:9px 0 0!important;font-size:16px!important;line-height:1.6;color:rgba(255,255,255,.82)}
 .cms-cta-b{display:inline-flex;align-items:center;gap:9px;margin-top:18px;padding:12px 22px;border-radius:6px;
   background:#fff;color:#1e63d6!important;font-family:${DISP};font-weight:700;font-size:15px;
   text-decoration:none!important;transition:transform .18s ease}
@@ -493,15 +526,33 @@ const components: PortableTextComponents = {
 // `html` PEHLE SE sanitizeCmsHtml() se guzra hona chahiye (post page wahi output TOC ke liye
 // bhi use karta hai). Yahan dobara sanitize nahi karte — wrapTables idempotent nahi hai, do
 // baar chalane par har table do wrapper divs me chali jati.
-export default function PostBody({ html, value }: { html?: string; value?: unknown }) {
-  if (html && html.trim()) {
-    return (
-      <>
-        <style dangerouslySetInnerHTML={{ __html: HTML_CSS }} />
-        <div className="cms-body" dangerouslySetInnerHTML={{ __html: html }} />
-      </>
-    );
-  }
-  if (Array.isArray(value)) return <PortableText value={value} components={components} />;
-  return null;
+// `faqs` Studio ke alag FAQ tab se aati hain — article ke aakhir me accordion ban kar
+// judti hain (body ke andar likhi FAQ pehle ki tarah apni jagah par hi rehti hai).
+export default function PostBody({
+  html,
+  value,
+  faqs,
+}: {
+  html?: string;
+  value?: unknown;
+  faqs?: FaqItem[];
+}) {
+  const faqHtml = faqs && faqs.length > 0 ? faqSectionHtml(faqs) : "";
+  const hasHtml = Boolean(html && html.trim());
+  const hasBlocks = Array.isArray(value);
+  if (!hasHtml && !hasBlocks && !faqHtml) return null;
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: HTML_CSS }} />
+      {hasHtml ? (
+        <div className="cms-body" dangerouslySetInnerHTML={{ __html: html + faqHtml }} />
+      ) : (
+        <>
+          {hasBlocks && <PortableText value={value as unknown[]} components={components} />}
+          {faqHtml && <div className="cms-body" dangerouslySetInnerHTML={{ __html: faqHtml }} />}
+        </>
+      )}
+    </>
+  );
 }

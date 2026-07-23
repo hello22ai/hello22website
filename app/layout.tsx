@@ -60,24 +60,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${space.variable} ${fraunces.variable} ${interTight.variable} ${caveat.variable}`}>
       <head>
-        {/* Meta Pixel — literally <head> me (Meta ki recommended placement) taaki PageView
-            React bootstrap se pehle fire ho. Snippet khud loader ko async insert karta hai,
-            isliye ye render-blocking nahi hai. next/script `beforeInteractive` yahan kaam nahi
-            karta — Next 15 use body ke __next_s queue me daalta hai, head me nahi. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2981668052172302');
-fbq('track', 'PageView');`,
-          }}
-        />
+        {/* Meta Pixel — snippet /public/tag-init.js me hai, inline nahi. Inline rakhne par
+            Next uski ek escaped copy bottom ke RSC payload me bhi bhejta tha, jisse
+            view-source me code do baar dikhta tha (wo copy chalti nahi thi, par team ko
+            duplicate lagta tha). async = render-blocking nahi. */}
+        <script async src="/tag-init.js" />
       </head>
       <body>
         {/* LCP-critical: the hero headline renders in Conthrax */}
@@ -106,17 +93,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-MGM4L8SG');`,
           }}
         />
-        {/* Meta Pixel ab <head> me hai (upar dekhein) — yahan duplicate rakhne se PageView 2x fire hoti thi. */}
         {/* Google Tag Manager (noscript)  */}
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MGM4L8SG"
           height="0" width="0" style={{ display: "none", visibility: "hidden" }}></iframe></noscript>
         {/* End Google Tag Manager (noscript)  */}
-        {/* Meta Pixel Code (noscript) */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <noscript><img height="1" width="1" style={{ display: "none" }}
-          src="https://www.facebook.com/tr?id=2981668052172302&ev=PageView&noscript=1"
-          alt="" /></noscript>
-        {/* End Meta Pixel Code (noscript) */}
+        {/* Meta Pixel ka <noscript> 1x1 fallback yahan se hataya gaya (user request 2026-07-23) —
+            page source me pixel ID footer me dikhti thi aur team ko duplicate lagti thi. Iska
+            asar sirf JS-disabled visitors par hai (~0.2%, jinki matching waise bhi nahi hoti).
+            Asli pixel /tag-init.js se <head> me load hota hai. Wapas chahiye to Meta ke snippet
+            ka noscript <img> yahin paste kar dein. */}
       </body>
     </html>
   );

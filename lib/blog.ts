@@ -38,6 +38,10 @@ export type BlogPost = {
   tags: string[];
   contentHtml?: string;
   body?: PortableTextValue;
+  // Studio ke alag "FAQ" tab se — body ke andar likhi FAQ se alag. Bhara ho to article ke
+  // aakhir me wahi accordion banta hai jo pehle body-HTML se banta tha (PostBody.tsx),
+  // aur FAQPage JSON-LD bhi inhi se. Khaali ho to purana body-se-detect wala rasta chalta hai.
+  faqs: { question: string; answer: string }[];
   seo: {
     title?: string;
     description?: string;
@@ -99,6 +103,7 @@ const POST_FIELDS = /* groq */ `
   "coverH": featureImage.asset->metadata.dimensions.height,
   "date": coalesce(publishedAt, _createdAt),
   "updated": _updatedAt,
+  faqs[]{question, answer},
   tags,
   seoTitle,
   seoDescription,
@@ -125,6 +130,7 @@ type RawPost = {
   coverH?: number;
   date?: string;
   updated?: string;
+  faqs?: { question?: string; answer?: string }[] | null;
   tags?: string[] | null;
   seoTitle?: string;
   seoDescription?: string;
@@ -180,6 +186,9 @@ function mapPost(raw: RawPost): BlogPost | null {
     tags: Array.isArray(raw.tags) ? raw.tags.filter(Boolean) : [],
     contentHtml: raw.contentHtml,
     body: raw.body,
+    faqs: (raw.faqs ?? [])
+      .map((f) => ({ question: (f?.question ?? "").trim(), answer: (f?.answer ?? "").trim() }))
+      .filter((f) => f.question && f.answer),
     seo: {
       title: raw.seoTitle?.trim(),
       description: raw.seoDescription?.trim(),
