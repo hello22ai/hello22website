@@ -60,11 +60,29 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${space.variable} ${fraunces.variable} ${interTight.variable} ${caveat.variable}`}>
       <head>
-        {/* Meta Pixel — snippet /public/tag-init.js me hai, inline nahi. Inline rakhne par
-            Next uski ek escaped copy bottom ke RSC payload me bhi bhejta tha, jisse
-            view-source me code do baar dikhta tha (wo copy chalti nahi thi, par team ko
-            duplicate lagta tha). async = render-blocking nahi. */}
-        <script async src="/tag-init.js" />
+        {/* Meta Pixel Code — Meta ka official snippet, jaisa hai waisa hi, <head> me.
+            Note: Next har inline script ki ek escaped copy page ke bottom wale RSC payload
+            me bhi bhejta hai — wo execute nahi hoti, par view-source me code do baar dikhta
+            hai. Ye expected hai, duplicate pixel nahi. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2981668052172302');
+fbq('track', 'PageView');`,
+          }}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <noscript><img height="1" width="1" style={{ display: "none" }}
+          src="https://www.facebook.com/tr?id=2981668052172302&ev=PageView&noscript=1"
+          alt="" /></noscript>
+        {/* End Meta Pixel Code */}
       </head>
       <body>
         {/* LCP-critical: the hero headline renders in Conthrax */}
