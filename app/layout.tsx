@@ -60,13 +60,32 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${space.variable} ${fraunces.variable} ${interTight.variable} ${caveat.variable}`}>
       <head>
-        {/* Meta Pixel Code — snippet /public/tag-init.js me hai, inline nahi.
-            Kyun: inline rakhne par Next uski escaped copy page ke bottom (RSC payload) me
-            bhi bhejta hai, jisse view-source me code footer me dobara dikhta tha.
-            Meta ka <noscript> 1x1 fallback isi wajah se hataya gaya — usme pixel ID hoti
-            hai jo bottom copy me chali jati hai. Asar sirf JS-disabled visitors par (~0.2%).
-            (user request 2026-07-23 — "footer me nahi hona chahiye show") */}
-        <script async src="/tag-init.js" />
+        {/* Meta Pixel Code — Meta ka official snippet, jaisa ka waisa, <head> me.
+            NOTE (2026-07-23): Next.js root layout ki har cheez ki ek escaped copy page ke
+            bottom wale RSC payload me bhejta hai, isliye ye code view-source me niche
+            dobara dikhta hai. Wo copy sirf data hai, browser use execute nahi karta —
+            pixel ek hi baar fire hota hai (Meta Pixel Helper se verify kiya gaya).
+            Ise bottom se hatane ka koi tareeka nahi hai; hatane ki koshish ka matlab hai
+            snippet ko external file me daalna, jisse source me code dikhna hi band ho
+            jata hai. Isliye jaisa hai waisa hi rehne dena hai. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2981668052172302');
+fbq('track', 'PageView');`,
+          }}
+        />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <noscript><img height="1" width="1" style={{ display: "none" }}
+          src="https://www.facebook.com/tr?id=2981668052172302&ev=PageView&noscript=1"
+          alt="" /></noscript>
         {/* End Meta Pixel Code */}
       </head>
       <body>
