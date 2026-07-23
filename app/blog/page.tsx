@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import PageShell from "@/components/site22/PageShell";
 import BlogIndex from "@/components/site22/BlogIndex";
+import Breadcrumbs from "@/components/site22/Breadcrumbs";
 import { getAllPosts } from "@/lib/blog";
 
 // Listing UI BlogIndex (client) mein hai — search/category/sort interactive hain.
@@ -22,6 +23,10 @@ export default async function BlogPage() {
   // aur 6 posts ki 4+2 ragged row. 1200 par 3-up = 3+3 balanced, aur cards saans lete hain.
   return (
     <PageShell current="/blog" maxWidth={1200}>
+      {/* Home › Blog — post page ke breadcrumb ka hi pehla hissa, dono pages consistent rehte hain */}
+      <div style={{ marginBottom: 18 }}>
+        <Breadcrumbs items={[{ name: "Home", href: "/" }, { name: "Blog" }]} />
+      </div>
       <BlogIndex posts={posts} />
     </PageShell>
   );

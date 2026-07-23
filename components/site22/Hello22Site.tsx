@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
-// Fonts (Manrope/Space Grotesk/Conthrax) are declared in app/layout.tsx so next/font
-// preloads them — declared here (client component) they emit no preload and LCP suffers.
-const DISP = "var(--font-roboto-flex)";
-// Sub-heads, card titles, numbers, UI labels — Conthrax sirf display/buttons/eyebrows ke liye.
-const SUB = "var(--font-space), 'Space Grotesk', sans-serif";
+// Fonts (Manrope/Space Grotesk) are declared in app/layout.tsx so next/font preloads them —
+// declared here (client component) they emit no preload and LCP suffers.
+// DISP/SUB ki values ./fonts.ts me hain (single source of truth) — pehle yahan aur PageShell
+// me alag-alag copy thin, jo drift ho sakti thin.
+import { DISP, SUB } from "./fonts";
 // Flat combined logo (senior ne 3D animated icon reject kiya — revert 2026-07-06 raat).
 const LOGO = "/hello22-logo.png"; // white wordmark — dark theme
 const LOGO_LIGHT = "/images/hello22-logo-color.svg"; // black + brand-blue wordmark — light theme

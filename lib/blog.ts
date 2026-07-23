@@ -24,6 +24,10 @@ export type BlogPost = {
   title: string;
   excerpt: string;
   date: string;               // ISO — publishedAt ya _createdAt
+  // Aakhri baar post kab edit hui (Sanity ka _updatedAt). Post page par "Updated …" tabhi
+  // dikhta hai jab ye publish date se alag din ka ho — warna har post par bekaar ka
+  // "Updated" line aata (Sanity har chhote patch par _updatedAt badal deta hai).
+  updated: string;            // ISO — khaali ho sakta hai
   readMins: number;
   cover: string;
   coverAlt: string;
@@ -69,6 +73,16 @@ export function formatDate(iso: string): string {
   return `${months[m - 1]} ${d}, ${y}`;
 }
 
+// "Updated …" line dikhani chahiye ya nahi. Sanity ka _updatedAt har chhote patch par badal
+// jata hai, isliye sirf tab dikhate hain jab edit publish ke baad kisi ALAG din hui ho —
+// warna har naye post par bhi "Published Jul 23 · Updated Jul 23" jaisa shor aata.
+export function updatedLabel(date: string, updated: string): string {
+  if (!updated) return "";
+  const day = (iso: string) => iso.slice(0, 10);
+  if (!date || day(updated) <= day(date)) return "";
+  return formatDate(updated);
+}
+
 /* ---------------------------------- queries --------------------------------- */
 
 // Field names live schema se exactly match karte hain — Studio me rename karo to yahan bhi badlo.
@@ -84,6 +98,7 @@ const POST_FIELDS = /* groq */ `
   "coverW": featureImage.asset->metadata.dimensions.width,
   "coverH": featureImage.asset->metadata.dimensions.height,
   "date": coalesce(publishedAt, _createdAt),
+  "updated": _updatedAt,
   tags,
   seoTitle,
   seoDescription,
@@ -109,6 +124,7 @@ type RawPost = {
   coverW?: number;
   coverH?: number;
   date?: string;
+  updated?: string;
   tags?: string[] | null;
   seoTitle?: string;
   seoDescription?: string;
@@ -156,6 +172,7 @@ function mapPost(raw: RawPost): BlogPost | null {
     title: raw.title.trim(),
     excerpt: excerptFor(raw),
     date: raw.date ?? "",
+    updated: raw.updated ?? "",
     readMins: readMinsFor(raw),
     cover: imageUrl(raw.featureImage, 1600) || raw.featureImageUrl || "",
     coverAlt: raw.featureImageAlt ?? "",

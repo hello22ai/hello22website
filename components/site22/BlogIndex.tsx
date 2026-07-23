@@ -11,7 +11,7 @@
 // Posts props se aate hain (server component Sanity se fetch karta hai).
 import { useMemo, useState } from "react";
 import { formatDate, postHref, type BlogPost } from "@/lib/blog";
-import { DISP, SUB } from "./PageShell";
+import { DISP, SUB } from "./fonts";
 
 const CSS = `
 .bx-card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:var(--surface);border:1px solid var(--line2);border-radius:16px;overflow:hidden;transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
@@ -19,7 +19,9 @@ const CSS = `
 .bx-media{position:relative;display:block;overflow:hidden;background:var(--w05)}
 .bx-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s cubic-bezier(.2,.7,.2,1)}
 .bx-card:hover .bx-media img{transform:scale(1.03)}
-.bx-title{font-family:${SUB};font-weight:700;letter-spacing:-.01em;color:var(--tx);transition:color .2s ease}
+/* Post titles headings hain, isliye site ka heading font (Manrope) — Space Grotesk me ye
+   baaki page ke headings se alag lagte the (user feedback 2026-07-23). */
+.bx-title{font-family:${DISP};font-weight:700;letter-spacing:-.01em;color:var(--tx);transition:color .2s ease}
 .bx-card:hover .bx-title{color:var(--num)}
 .bx-clamp{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
 .bx-meta{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}

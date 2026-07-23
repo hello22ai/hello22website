@@ -19,18 +19,30 @@
   --lime: #c5f542;
   --lime-glow: rgba(197, 245, 66, 0.4);
   --amber: #ffb800;
-  /* Heading font (user request) — saari heading isse chalti hai. */
-  --font-roboto-flex: var(--font-heading), var(--font-body), system-ui, sans-serif;
+  /* Site ke do base fonts. next/font ke --font-manrope/--font-inter app/layout.tsx me set
+     hote hain; ye do lines pehle missing thin, isliye niche wala --font-display kabhi
+     resolve hi nahi hota tha — har `font-family: var(--font-display)` invalid ho kar
+     inherit kar jata tha, aur headings sirf isliye theek dikhti thin kyunki wrapper
+     (.h22 / .ps22) par Manrope laga hua hai. Naye page ko wo wrapper na mile to font
+     chup-chaap badal jata tha. */
+  --font-heading: var(--font-manrope), "Manrope";
+  --font-body: var(--font-inter), "Inter";
+  /* Heading font (user request) — saari heading isse chalti hai. Ye poora stack hai:
+     Manrope, phir fallback me Inter, phir system fonts. (Purana naam --font-roboto-flex tha,
+     jo galat tha — Roboto Flex is project me kahin load hi nahi hoti.) */
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
-/* All headings use the Roboto Flex custom stack (user request) */
+/* All headings use the display stack (Manrope) */
 h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-roboto-flex);
+  font-family: var(--font-display);
 }
 
-/* Buttons share the same font as headings (user request) */
+/* Buttons share the same font as headings (user request).
+   Note: --font-heading define hone se ab ye rule sach me lagta hai (pehle no-op tha). !important
+   hai — kisi button par jaan-boojh kar dusra font chahiye to pehle isse yahan chhoot deni hogi. */
 button, .btnp, .nav-demo, .ps-demo, .ps-cta {
-  font-family: var(--font-roboto-flex) !important;
+  font-family: var(--font-display) !important;
 }
 
 * {
@@ -60,15 +72,26 @@ html.lenis body {
   overflow: hidden;
 }
 
+/* Site-wide defaults — wrapper (.h22 / .ps22) ke andar jo model hai wahi yahan root par bhi:
+   sab kuch Manrope, sirf paragraphs Inter 16px. Isse koi bhi naya page, chahe wo
+   PageShell/Hello22Site ke andar ho ya bahar, apne aap same fonts leta hai. Pehle body par
+   Inter Tight tha (legacy), jo wrapper ke bahar wale page ko alag dikhata. */
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: var(--font-inter-tight), "Inter Tight", sans-serif;
+  font-family: var(--font-heading), var(--font-inter-tight), "Inter Tight", sans-serif;
   overflow-x: hidden;
 }
 
+/* Body copy sitewide — .h22 p / .ps22 p ka hi rule, root par bhi. Wrapper wale rules zyada
+   specific hain, isliye ye unhe override nahi karta; sirf unwrapped pages par lagta hai. */
+p {
+  font-family: var(--font-body), sans-serif;
+  font-size: 16px;
+}
+
 .font-display {
-  font-family: var(--font-roboto-flex);
+  font-family: var(--font-display);
   font-optical-sizing: auto;
   letter-spacing: -0.035em;
 }

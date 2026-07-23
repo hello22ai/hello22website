@@ -59,6 +59,26 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={`${manrope.variable} ${inter.variable} ${space.variable} ${fraunces.variable} ${interTight.variable} ${caveat.variable}`}>
+      <head>
+        {/* Meta Pixel — literally <head> me (Meta ki recommended placement) taaki PageView
+            React bootstrap se pehle fire ho. Snippet khud loader ko async insert karta hai,
+            isliye ye render-blocking nahi hai. next/script `beforeInteractive` yahan kaam nahi
+            karta — Next 15 use body ke __next_s queue me daalta hai, head me nahi. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '2981668052172302');
+fbq('track', 'PageView');`,
+          }}
+        />
+      </head>
       <body>
         {/* LCP-critical: the hero headline renders in Conthrax */}
         <link rel="preload" href="/fonts/conthrax-sb.woff" as="font" type="font/woff" crossOrigin="anonymous" />
@@ -86,23 +106,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 })(window,document,'script','dataLayer','GTM-MGM4L8SG');`,
           }}
         />
-        {/* Meta Pixel */}
-        <Script
-          id="meta-pixel"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `!function(f,b,e,v,n,t,s)
-{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-n.queue=[];t=b.createElement(e);t.async=!0;
-t.src=v;s=b.getElementsByTagName(e)[0];
-s.parentNode.insertBefore(t,s)}(window, document,'script',
-'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '2981668052172302');
-fbq('track', 'PageView');`,
-          }}
-        />
+        {/* Meta Pixel ab <head> me hai (upar dekhein) — yahan duplicate rakhne se PageView 2x fire hoti thi. */}
         {/* Google Tag Manager (noscript)  */}
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MGM4L8SG"
           height="0" width="0" style={{ display: "none", visibility: "hidden" }}></iframe></noscript>

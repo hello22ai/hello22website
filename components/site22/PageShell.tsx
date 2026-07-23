@@ -7,8 +7,9 @@
 // Content CSS vars use karta hai (--tx/--mut/--surface/--line/--num) jo theme ke saath badalte hain.
 import { useEffect, useState } from "react";
 
-export const DISP = "var(--font-roboto-flex)";
-export const SUB = "var(--font-space), 'Space Grotesk', sans-serif";
+// DISP/SUB font stacks ab ./fonts.ts me hain (plain module). Yahan se export/re-export mat
+// karna — ye "use client" file hai, aur us boundary ke paar constants server components ko
+// string ki jagah client-reference ban kar milte hain (CSS me "function() {" nikalta tha).
 
 const APP_URL = "https://app.hello22.ai/";
 const SUPPORT_EMAIL = "connect@hello22.ai";
