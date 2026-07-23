@@ -73,6 +73,33 @@ const INDUSTRIES: Industry[] = [
 // hui hai. Homepage par content badle to yahan bhi sync karna hai.
 type Cap = { icon: string; label: string; blue?: boolean; ic?: string };
 type Feat = { t: string; on: boolean };
+// Regional coverage — industries ke neeche (user request 2026-07-23).
+//
+// Images abhi PLACEHOLDER hain: /public/images/regions/*.svg me generated skyline illustrations
+// hain (asli Australian city photos repo me nahi thin). Asli photos aane par unhi 4 naamon se
+// .jpg daal dein aur yahan extension .svg -> .jpg kar dein — aur kuch nahi badalna.
+// `img` ek background-image layer hai jiske PEECHE brand gradient hai, isliye file miss hone
+// par bhi toota hua image icon nahi dikhta.
+type Region = { name: string; code: string; img: string; body: string };
+const REGIONS: Region[] = [
+  {
+    name: "Sydney & New South Wales", code: "NSW", img: "/images/regions/nsw.svg",
+    body: "From the CBD out to Newcastle, Wollongong and the Central Coast — every enquiry answered while your team is on site, with job details texted through before the next call comes in.",
+  },
+  {
+    name: "Melbourne & Victoria", code: "VIC", img: "/images/regions/vic.svg",
+    body: "Melbourne, Geelong and regional Victoria. Handles the winter heating rush and multi-stage project bookings without your office phone ever running engaged.",
+  },
+  {
+    name: "Brisbane & Queensland", code: "QLD", img: "/images/regions/qld.svg",
+    body: "Brisbane to Cairns and across the Northern Territory. Captures storm-season emergency callouts around the clock and dispatches them straight to the nearest available tech.",
+  },
+  {
+    name: "Perth, Adelaide & the rest", code: "WA · SA", img: "/images/regions/wa-sa.svg",
+    body: "Perth, Adelaide and regional Australia — including every time zone in between. AWST, ACST or AEST, the agent answers in local time and books to your local calendar.",
+  },
+];
+
 type Plan = { name: string; price: string; icon: string; caps: Cap[]; feats: Feat[]; popular?: boolean };
 const PLANS: Plan[] = [
   {
@@ -139,6 +166,14 @@ const CSS = `
 
 /* ---- section header — homepage ka exact pattern: pill → centered h2 → centered lede ---- */
 .ar-sec{margin-top:clamp(72px,9vw,104px);scroll-margin-top:120px}
+/* Tinted full-bleed band — homepage ke .sec-alt ka port. Ek section chhod kar lagti hai
+   (services / coverage / pricing) taaki page me wahi light-dark rhythm bane jo homepage par
+   hai, warna sab kuch ek hi flat safed background par tairta lagta hai.
+   ::before 100vw ka hai — homepage bhi yahi karta hai; PageShell root par overflow-x:clip
+   hone ki wajah se horizontal scrollbar nahi aata. Base color --w04 theme ke saath badalta
+   hai, isliye dark mode me bhi sahi (--sec-alt PageShell ke PAL me define nahi hai). */
+.ar-alt{position:relative;margin-top:clamp(44px,5vw,64px);padding:clamp(56px,6vw,76px) 0 clamp(60px,6.5vw,80px)}
+.ar-alt::before{content:"";position:absolute;inset:0;left:50%;transform:translateX(-50%);width:100vw;z-index:-1;pointer-events:none;background-color:var(--w04);background-image:radial-gradient(rgba(39,113,229,.05) 1.1px,transparent 1.2px),radial-gradient(72% 60% at 50% 2%,rgba(39,113,229,.10),transparent 74%);background-size:26px 26px,100% 100%;background-position:0 0,center}
 .ar-pilld{text-align:center}
 .ar-pill{display:inline-flex;align-items:center;gap:9px;padding:8px 17px;border-radius:999px;background:var(--surface);border:1px solid var(--w10);box-shadow:0 12px 28px -18px var(--sh2);font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-ink)}
 .ar-h2{text-align:center;font-family:${DISP};font-weight:800;font-size:clamp(28px,3.4vw,44px);letter-spacing:-.02em;line-height:1.16;margin:16px 0 0;text-wrap:balance}
@@ -198,6 +233,17 @@ const CSS = `
 .ar-ind-foot a{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--blue-ink);text-decoration:none}
 .ar-ind-foot a i{font-size:11px;transition:transform .2s ease}
 @media(hover:hover){.ar-ind-foot a:hover i{transform:translateX(3px)}}
+
+/* ---- regional coverage cards ---- */
+.ar-cov-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,3.4vw,44px) clamp(28px,3vw,40px);margin-top:44px}
+@media(max-width:760px){.ar-cov-grid{grid-template-columns:minmax(0,1fr)}}
+/* card chrome jaan-boojh kar nahi — upar industries ke bordered cards hain, yahan plain
+   image + text rakhne se do sections ek jaise nahi lagte */
+.ar-cov-media{position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background-color:#0d1b3a;background-image:linear-gradient(135deg,#2771E5 0%,#064BB7 100%);box-shadow:0 18px 40px -28px var(--sh1)}
+.ar-cov-photo{position:absolute;inset:0;background-size:cover;background-position:center}
+.ar-cov-code{position:absolute;left:14px;top:14px;display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(10,16,34,.5);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#fff;font-family:${SUB};font-size:11px;font-weight:800;letter-spacing:.1em}
+.ar-cov-t{font-family:${DISP};font-weight:800;font-size:19px;line-height:1.35;letter-spacing:-.015em;color:var(--tx);margin:18px 0 0}
+.ar-cov-grid p{font-size:14.5px!important;line-height:1.68;color:var(--mut);margin:9px 0 0}
 
 /* ---- related posts ---- */
 .ar-posts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:44px}
@@ -361,7 +407,7 @@ export default function AiReceptionistAu({ posts }: { posts: BlogPost[] }) {
       </section>
 
       {/* ===================== SERVICES ===================== */}
-      <section className="ar-sec" id="services" aria-labelledby="ar-svc-h">
+      <section className="ar-sec ar-alt" id="services" aria-labelledby="ar-svc-h">
         <SecHead
           id="ar-svc-h"
           pill="What It Does"
@@ -408,6 +454,31 @@ export default function AiReceptionistAu({ posts }: { posts: BlogPost[] }) {
           <a href="/#industries" className="btnp" style={{ display: "inline-flex", alignItems: "center", gap: 11, background: GRAD, color: "#fff", fontWeight: 700, fontSize: 15.5, padding: "15px 30px", borderRadius: 5, textDecoration: "none", boxShadow: "0 16px 36px -14px rgba(39,113,229,.65)" }}>
             <i className="fa-solid fa-table-cells-large" style={{ fontSize: 15 }} aria-hidden="true" />View All Industries
           </a>
+        </div>
+      </section>
+
+      {/* ===================== REGIONAL COVERAGE (industries ke neeche) ================= */}
+      <section className="ar-sec ar-alt" id="coverage" aria-labelledby="ar-cov-h">
+        <SecHead
+          id="ar-cov-h"
+          pill="Nationwide"
+          pillIc="fa-solid fa-map-location-dot"
+          title="Australian Businesses, Covered"
+          accent="Coast to Coast"
+          lede="Built for Australian callers — local accents, local suburb names, and your state's time zone. Wherever your customers ring from, the agent answers like it's just down the road."
+        />
+        <div className="ar-cov-grid">
+          {REGIONS.map((r) => (
+            <article key={r.code}>
+              <span className="ar-cov-media">
+                {/* photo ek layer hai; file na ho to peeche ka brand gradient dikhta hai */}
+                <span className="ar-cov-photo" style={{ backgroundImage: `url(${r.img})` }} />
+                <span className="ar-cov-code">{r.code}</span>
+              </span>
+              <h3 className="ar-cov-t">{r.name}</h3>
+              <p>{r.body}</p>
+            </article>
+          ))}
         </div>
       </section>
 
@@ -459,7 +530,7 @@ export default function AiReceptionistAu({ posts }: { posts: BlogPost[] }) {
       )}
 
       {/* ===================== PRICING — homepage ke #pricing ka port ===================== */}
-      <section className="ar-sec" id="pricing" aria-labelledby="ar-price-h">
+      <section className="ar-sec ar-alt" id="pricing" aria-labelledby="ar-price-h">
         <h2 className="ar-h2" id="ar-price-h" style={{ fontSize: "clamp(24px,2.4vw,32px)" }}>Simple, Transparent Pricing</h2>
         <p className="ar-lede ar-lede-sm">
           Choose the plan that fits your business. No contracts, no hidden fees.
