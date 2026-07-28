@@ -559,7 +559,7 @@ export default function AiReceptionistAu({ posts }: { posts: BlogPost[] }) {
                 <a href={APP_URL} target="_blank" rel="noopener noreferrer" className="btnp" style={p.popular
                   ? { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", background: GRAD, color: "#fff", fontWeight: 700, fontSize: 15, padding: "13px 42px 13px 16px", borderRadius: 14, boxShadow: "0 14px 30px -14px rgba(39,113,229,.7)" }
                   : { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", background: "transparent", color: "var(--blue-ink)", fontWeight: 700, fontSize: 15, padding: "13px 42px 13px 16px", borderRadius: 14, border: "1.5px solid rgba(39,113,229,.5)" }}>
-                  Start 14-day free trial<i className="fa-solid fa-arrow-right" aria-hidden="true" style={{ position: "absolute", right: 18, fontSize: 13 }} />
+                  Start 7-day free trial<i className="fa-solid fa-arrow-right" aria-hidden="true" style={{ position: "absolute", right: 18, fontSize: 13 }} />
                 </a>
                 <div style={{ height: 1, background: "var(--w08)", margin: "18px 0 16px" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, paddingBottom: 20 }}>
@@ -572,7 +572,7 @@ export default function AiReceptionistAu({ posts }: { posts: BlogPost[] }) {
                 </div>
               </div>
               <div style={{ background: "rgba(39,113,229,.07)", borderTop: "1px solid rgba(39,113,229,.16)", borderRadius: "0 0 20px 20px", padding: "13px 16px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--blue-ink)" }}>
-                <i className="fa-solid fa-shield-halved" style={{ fontSize: 12 }} aria-hidden="true" />14-day free trial · Cancel anytime
+                <i className="fa-solid fa-shield-halved" style={{ fontSize: 12 }} aria-hidden="true" />7-day free trial · Cancel anytime
               </div>
             </div>
           ))}

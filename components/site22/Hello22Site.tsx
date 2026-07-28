@@ -279,7 +279,7 @@ type Cap = { icon: string; label: string; blue?: boolean; ic?: string }; // ic =
 type Feat = { t: string; on: boolean };
 type Plan = { name: string; price: string; icon: string; violet?: boolean; caps: Cap[]; feats: Feat[]; popular?: boolean };
 // Pricing (client-final UI, 2026-07-06 raat): icon tile + chips + check/strikethrough list + tinted
-// trial footer band — content: AUD 49/69/89, 200 min, 14-day trial (30 min).
+// trial footer band — content: AUD 49/69/89, 200 min, 7-day trial (10 min).
 const PLANS: Plan[] = [
   {
     name: "Starter", price: "49", icon: "fa-solid fa-paper-plane",
@@ -1615,7 +1615,7 @@ export default function Hello22Site() {
         <div className="nav-topbar" style={{ background: "linear-gradient(90deg,#1e63d6,#2771E5)", color: "#fff", maxHeight: scrolled ? 0 : 44, overflow: "hidden", transition: "max-height .3s ease" }}>
           <div style={{ maxWidth: 1493, margin: "0 auto", padding: "0 28px", height: 40, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 18, fontSize: 13, fontWeight: 600, letterSpacing: ".01em", whiteSpace: "nowrap" }}>
             <a href={APP_URL} target="_blank" rel="noopener noreferrer" style={{ color: "#fff", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 8 }}>
-              <i className="fa-solid fa-bolt" aria-hidden="true" style={{ color: "#fff", fontSize: 12 }} />Start your 14-day free trial today
+              <i className="fa-solid fa-bolt" aria-hidden="true" style={{ color: "#fff", fontSize: 12 }} />Start your 7-day free trial today
             </a>
             <span className="topbar-mid" style={{ display: "inline-flex", alignItems: "center", gap: 8, opacity: .95 }}>
               <i className="fa-solid fa-phone-volume" aria-hidden="true" style={{ fontSize: 12 }} />24/7 AI Support
@@ -2561,7 +2561,7 @@ export default function Hello22Site() {
                 <a href={APP_URL} target="_blank" rel="noopener noreferrer" className="btnp" style={p.popular
                   ? { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", background: GRAD, color: "#fff", fontWeight: 700, fontSize: 15, padding: "13px 42px 13px 16px", borderRadius: 14, boxShadow: "0 14px 30px -14px rgba(39,113,229,.7)" }
                   : { position: "relative", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", background: "transparent", color: "var(--blue-ink)", fontWeight: 700, fontSize: 15, padding: "13px 42px 13px 16px", borderRadius: 14, border: "1.5px solid rgba(39,113,229,.5)" }}>
-                  Start 14-day free trial<i className="fa-solid fa-arrow-right" aria-hidden="true" style={{ position: "absolute", right: 18, fontSize: 13 }} />
+                  Start 7-day free trial<i className="fa-solid fa-arrow-right" aria-hidden="true" style={{ position: "absolute", right: 18, fontSize: 13 }} />
                 </a>
                 <div style={{ height: 1, background: "var(--w08)", margin: "18px 0 16px" }} />
                 <div style={{ display: "flex", flexDirection: "column", gap: 11, flex: 1, paddingBottom: 20 }}>
@@ -2574,7 +2574,7 @@ export default function Hello22Site() {
                 </div>
               </div>
               <div style={{ background: "rgba(39,113,229,.07)", borderTop: "1px solid rgba(39,113,229,.16)", borderRadius: "0 0 20px 20px", padding: "13px 16px", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, fontSize: 13, fontWeight: 700, color: "var(--blue-ink)" }}>
-                <i className="fa-solid fa-shield-halved" style={{ fontSize: 12 }} aria-hidden="true" />14-day free trial · Cancel anytime
+                <i className="fa-solid fa-shield-halved" style={{ fontSize: 12 }} aria-hidden="true" />7-day free trial · Cancel anytime
               </div>
             </div>
           ))}
@@ -2646,7 +2646,7 @@ export default function Hello22Site() {
                   <svg viewBox="0 0 120 12" aria-hidden="true" style={{ position: "absolute", left: 0, bottom: -8, width: "100%", height: 10, overflow: "visible" }}><path d="M3 9 C 30 3, 90 3, 117 7" fill="none" stroke="var(--lime)" strokeWidth="3" strokeLinecap="round" opacity=".8" /></svg>
                 </span>.
               </div>
-              <p style={{ fontSize: 17, color: "var(--mut)", maxWidth: 440, margin: "22px 0 0", lineHeight: 1.65 }}>Deploy your <strong style={{ fontWeight: 800, color: "var(--tx2)" }}>first voice agent</strong> in minutes.<br />14-day free trial with 30 call minutes —<br />a card is required to activate.</p>
+              <p style={{ fontSize: 17, color: "var(--mut)", maxWidth: 440, margin: "22px 0 0", lineHeight: 1.65 }}>Deploy your <strong style={{ fontWeight: 800, color: "var(--tx2)" }}>first voice agent</strong> in minutes.<br />7-day free trial with 10 call minutes —<br />a card is required to activate.</p>
               {/* illustration: photo + greeting bubble + squiggles */}
               <div className="prod-illus" aria-hidden="true" style={{ position: "relative", minHeight: 320, marginTop: 18, maxWidth: 520 }}>
                 <div style={{ position: "absolute", left: 132, top: 8, width: 336, height: 320, background: "radial-gradient(circle at 55% 45%, rgba(39,113,229,.14), rgba(39,113,229,.05) 62%, transparent 80%)", borderRadius: "50%" }} />
@@ -2665,7 +2665,7 @@ export default function Hello22Site() {
               </div>
               <div style={{ display: "flex", gap: 20, marginTop: 26, flexWrap: "wrap", fontSize: 13.5, color: "var(--mut)" }}>
                 {[
-                  { ic: "fa-regular fa-calendar-check", t: "14-day free trial" },
+                  { ic: "fa-regular fa-calendar-check", t: "7-day free trial" },
                   { ic: "fa-solid fa-rotate-left", t: "Cancel anytime" },
                   { ic: "fa-solid fa-lock", t: "Encrypted & never sold" },
                 ].map((x) => (
